@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>وافل بالصوص — Waffle &amp; Sauce</title>
+<meta name="theme-color" content="#2a1608" />
+<meta name="description" content="وافل طازة بالصوصات والتغليف — صفحة تسويقية تتحرك مع السكرول." />
+<style>
+/* ------------------------------------------------------------------ tokens -- */
+:root{
+  --waffle-1:#e8a33d;
+  --waffle-2:#c97b2b;
+  --waffle-3:#8a4d16;
+  --crust:#5a2f0e;
+  --cream:#fdf3e3;
+  --ink:#2a1608;
+  --choc:#3a1d0c;
+  --caramel:#d78b2e;
+  --berry:#c02a4a;
+  --pistachio:#8fae4b;
+  --radius:26px;
+  --p:0;            /* scroll progress 0..1, set by four lines of script */
+  --scene:0;        /* which scene is on screen */
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(120% 90% at 50% -10%, #40230f 0%, #2a1608 45%, #1a0d04 100%);
+  color:var(--cream);
+  font-family:"Segoe UI","Noto Kufi Arabic","Tajawal",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+.page{position:relative}
+
+/* --------------------------------------------------------------- progress -- */
+.rail{
+  position:fixed; inset-block-start:0; inset-inline:0; height:4px; z-index:50;
+  background:rgba(255,255,255,.08);
+}
+.rail i{
+  display:block; height:100%; width:calc(var(--p) * 100%);
+  background:linear-gradient(90deg,var(--waffle-2),var(--waffle-1),var(--cream));
+  box-shadow:0 0 18px rgba(232,163,61,.7);
+}
+
+/* -------------------------------------------------------------- stage 1 --- */
+.hero{
+  position:relative; min-height:100svh; display:grid; place-items:center;
+  padding:6vh 5vw 10vh;
+  isolation:isolate;
+}
+.hero__title{
+  position:relative; z-index:3; text-align:center; margin:0 0 2vh;
+  font-size:clamp(2.6rem,13vw,7rem); line-height:.92; letter-spacing:-.02em;
+  text-shadow:0 18px 60px rgba(0,0,0,.55);
+}
+.hero__title span{display:block; color:var(--waffle-1)}
+.hero__sub{
+  position:relative; z-index:3; margin:0; text-align:center;
+  font-size:clamp(.95rem,3.6vw,1.25rem); color:#f3ddbd; opacity:.9;
+}
+
+/* the waffle itself: four CSS slabs in 3D, turning with the scroll */
+.waffle{
+  position:relative; z-index:2; width:min(74vw,340px); aspect-ratio:1;
+  margin:4vh auto 0; perspective:900px; transform-style:preserve-3d;
+}
+.waffle__stack{position:absolute; inset:0; transform-style:preserve-3d;
+  transform:
+    rotateX(calc(58deg + var(--p) * -18deg))
+    rotateZ(calc(-28deg + var(--p) * 62deg));
+}
+.slab{
+  position:absolute; inset:0; border-radius:18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(90,47,14,.55) 0 6px, transparent 6px 30px),
+    repeating-linear-gradient(0deg, rgba(90,47,14,.55) 0 6px, transparent 6px 30px),
+    radial-gradient(120% 120% at 30% 20%, var(--waffle-1), var(--waffle-2) 55%, var(--waffle-3) 100%);
+  box-shadow:0 24px 50px rgba(0,0,0,.45), inset 0 0 0 3px rgba(90,47,14,.35);
+  border:6px solid var(--crust);
+}
+.slab:nth-child(1){transform:translateZ(0px)   rotateZ(0deg)}
+.slab:nth-child(2){transform:translateZ(26px)  rotateZ(4deg)}
+.slab:nth-child(3){transform:translateZ(52px)  rotateZ(-3deg)}
+.slab:nth-child(4){transform:translateZ(78px)  rotateZ(2deg)}
+/* the syrup pour: a soft glossy blob that drips over the top slab */
+.syrup{
+  position:absolute; inset:14% 12% 18% 12%; z-index:4;
+  border-radius:44% 56% 52% 48% / 52% 44% 56% 48%;
+  background:radial-gradient(60% 60% at 35% 30%, #6d3a15, #3a1d0c 70%);
+  transform:translateZ(96px) rotateZ(calc(var(--p) * -14deg));
+  box-shadow:inset 0 -10px 22px rgba(0,0,0,.5), 0 12px 26px rgba(0,0,0,.45);
+  opacity:calc(.35 + var(--p) * .65);
+}
+.syrup::after{
+  content:""; position:absolute; left:18%; bottom:-14%; width:26%; height:34%;
+  border-radius:0 0 50% 50% / 0 0 100% 100%;
+  background:linear-gradient(#3a1d0c,#5a2f0e);
+  filter:blur(.3px);
+}
+
+/* the sauces, called out as the scroll moves */
+.callouts{position:absolute; inset:0; z-index:5; pointer-events:none}
+.chip{
+  position:absolute; padding:.5em .9em; border-radius:999px;
+  font-size:clamp(.72rem,3vw,.95rem); white-space:nowrap;
+  background:rgba(26,13,4,.62); border:1px solid rgba(253,243,227,.22);
+  backdrop-filter:blur(6px);
+  opacity:calc(.15 + var(--p) * 1.6); transform:translateY(calc((1 - var(--p)) * 26px));
+}
+.chip--1{inset-block-start:12%; inset-inline-start:2%}
+.chip--2{inset-block-start:38%; inset-inline-end:0}
+.chip--3{inset-block-end:26%; inset-inline-start:6%}
+.chip i{display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-inline-end:.45em}
+.chip--1 i{background:var(--choc)}
+.chip--2 i{background:var(--caramel)}
+.chip--3 i{background:var(--pistachio)}
+
+.scrollhint{
+  position:absolute; inset-block-end:3vh; inset-inline:0; text-align:center;
+  font-size:.8rem; letter-spacing:.24em; color:#e6cba4; opacity:calc(.85 - var(--p) * 1.4);
+}
+
+/* -------------------------------------------------------------- stage 2 --- */
+/* the road: a waffle grid in perspective that the scroll travels along */
+.road{
+  position:relative; height:170svh;
+  background:linear-gradient(#1a0d04 0%, #2a1608 30%, #40230f 100%);
+  overflow:hidden;
+}
+.road__floor{
+  position:absolute; inset-inline:-40%; inset-block-start:22%; height:120%;
+  transform:perspective(520px) rotateX(calc(66deg + var(--p) * -10deg));
+  transform-origin:top center;
+  background:
+    repeating-linear-gradient(90deg, rgba(232,163,61,.55) 0 14px, rgba(0,0,0,0) 14px 46px),
+    repeating-linear-gradient(0deg, rgba(232,163,61,.35) 0 14px, rgba(0,0,0,0) 14px 46px),
+    radial-gradient(90% 80% at 50% 0%, #6b3a14, #2a1608 70%);
+  background-position:
+    0 calc(var(--p) * -420px),
+    0 calc(var(--p) * -420px),
+    0 0;
+  box-shadow:inset 0 60px 120px rgba(0,0,0,.75);
+}
+.road__copy{
+  position:sticky; inset-block-start:0; height:100svh; display:grid; place-items:center;
+  padding:0 8vw; text-align:center; z-index:2;
+}
+.road__copy h2{
+  margin:0; font-size:clamp(1.6rem,8vw,3.6rem); line-height:1.15;
+  text-shadow:0 20px 60px rgba(0,0,0,.7);
+}
+.road__copy h2 em{color:var(--waffle-1); font-style:normal}
+.road__copy p{margin:1.2rem 0 0; color:#e9d2b1; opacity:.85}
+
+/* -------------------------------------------------------------- stage 3 --- */
+/* packaging: a bag and a box, built from CSS boxes, sliding in */
+.pack{
+  position:relative; min-height:110svh; padding:12vh 6vw 14vh;
+  background:linear-gradient(#2a1608, #40230f 60%, #2a1608);
+  display:grid; gap:6vh; place-items:center; text-align:center;
+}
+.pack h2{margin:0; font-size:clamp(1.5rem,7vw,3rem)}
+.pack p{margin:.6rem 0 0; color:#e9d2b1; opacity:.85; max-width:34ch}
+.bag{
+  position:relative; width:min(62vw,260px); aspect-ratio:3/4;
+  border-radius:10px 10px 16px 16px;
+  background:linear-gradient(160deg,#f6e3c4,#e8c79a 60%,#cf9f63);
+  box-shadow:0 40px 70px rgba(0,0,0,.55), inset 0 0 0 2px rgba(90,47,14,.2);
+  transform:translateY(calc((1 - var(--p)) * 40px)) rotate(calc(-3deg + var(--p) * 6deg));
+}
+.bag::before{
+  content:""; position:absolute; inset-inline:0; inset-block-start:-9%; height:18%;
+  background:repeating-linear-gradient(90deg,#d9b485 0 8px,#c79a63 8px 16px);
+  border-radius:6px 6px 0 0;
+}
+.bag::after{
+  content:"وافل"; position:absolute; inset:0; display:grid; place-items:center;
+  font-size:clamp(2rem,10vw,3.4rem); color:var(--crust); font-weight:800;
+  letter-spacing:-.02em;
+}
+.box{
+  position:relative; width:min(74vw,320px); aspect-ratio:5/3;
+  border-radius:14px;
+  background:
+    repeating-linear-gradient(45deg, rgba(90,47,14,.12) 0 10px, transparent 10px 20px),
+    linear-gradient(150deg,#f9ecd6,#e9cda2);
+  box-shadow:0 40px 70px rgba(0,0,0,.5), inset 0 0 0 3px rgba(90,47,14,.25);
+  transform:translateY(calc((1 - var(--p)) * 60px));
+}
+.box::after{
+  content:"صوص شوكولاتة · كراميل · فستق"; position:absolute; inset-inline:0; inset-block-end:10%;
+  text-align:center; color:#5a2f0e; font-size:clamp(.7rem,3vw,.9rem);
+}
+
+/* -------------------------------------------------------------- stage 4 --- */
+.outro{
+  min-height:80svh; display:grid; place-items:center; text-align:center;
+  padding:12vh 6vw; background:radial-gradient(80% 60% at 50% 20%, #40230f, #1a0d04);
+}
+.outro h2{margin:0; font-size:clamp(1.8rem,9vw,4rem); line-height:1.05}
+.outro h2 span{color:var(--waffle-1)}
+.cta{
+  display:inline-block; margin-top:2.2rem; padding:1em 2.2em; border-radius:999px;
+  background:linear-gradient(180deg,var(--waffle-1),var(--waffle-2));
+  color:#2a1608; font-weight:800; text-decoration:none;
+  box-shadow:0 18px 40px rgba(232,163,61,.35);
+}
+.foot{padding:4vh 6vw 6vh; text-align:center; color:#c9a97f; font-size:.8rem}
+
+/* --------------------------------------------------------------- motion --- */
+@media (prefers-reduced-motion: reduce){
+  .slab,.syrup,.bag,.box,.chip,.road__floor{transition:none}
+  :root{--p:.45}
+}
+@media (min-width:760px){
+  .hero{grid-template-columns:1.1fr .9fr; align-items:center; text-align:start; gap:2vw}
+  .hero__title,.hero__sub{text-align:start}
+  .waffle{width:min(34vw,420px)}
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="rail" aria-hidden="true"><i></i></div>
+
+  <header class="hero">
+    <div>
+      <h1 class="hero__title">وافل طازة<span>بالصوص والتغليف</span></h1>
+      <p class="hero__sub">مقرمش من برّه، طري من جوّه — سكرول وشوف الصوص بينزل.</p>
+    </div>
+
+    <div class="waffle" aria-hidden="true">
+      <div class="waffle__stack">
+        <div class="slab"></div>
+        <div class="slab"></div>
+        <div class="slab"></div>
+        <div class="slab"></div>
+        <div class="syrup"></div>
+      </div>
+      <div class="callouts">
+        <span class="chip chip--1"><i></i>صوص شوكولاتة</span>
+        <span class="chip chip--2"><i></i>كراميل مالح</span>
+        <span class="chip chip--3"><i></i>فستق مفروم</span>
+      </div>
+    </div>
+
+    <div class="scrollhint">اِنزل ↓</div>
+  </header>
+
+  <section class="road">
+    <div class="road__floor" aria-hidden="true"></div>
+    <div class="road__copy">
+      <div>
+        <h2>كل حاجة <em>بتتغلف</em> قبل ما توصلك</h2>
+        <p>علبة مقفولة، صوص في برطمان لوحده، ووافل لسه سخن.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pack">
+    <div>
+      <h2>التغليف</h2>
+      <p>شنطة ورقية وعلبة كرتون، الاتنين بيتقفلوا بإستيك، والصوص مش بينزل برّه.</p>
+    </div>
+    <div class="bag" aria-hidden="true"></div>
+    <div class="box" aria-hidden="true"></div>
+  </section>
+
+  <section class="outro">
+    <div>
+      <h2>جاهز <span>للوافل؟</span></h2>
+      <a class="cta" href="#top">اطلب دلوقتي</a>
+    </div>
+  </section>
+
+  <p class="foot">صفحة تجريبية — HTML وCSS، الحركة كلها من السكرول.</p>
+</div>
+
+<script>
+/* The only script on the page: how far down you are, as a number CSS can use.
+   Safari on iPhone still has no scroll-driven animations, so without this the
+   scenes would sit still there. Everything visual is in the stylesheet. */
+(function () {
+  var root = document.documentElement, raf = 0;
+  function set() {
+    raf = 0;
+    var h = document.body.scrollHeight - window.innerHeight;
+    var p = h > 0 ? window.scrollY / h : 0;
+    p = Math.min(1, Math.max(0, p));
+    root.style.setProperty('--p', p.toFixed(4));
+  }
+  function onScroll() { if (!raf) raf = requestAnimationFrame(set); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  set();
+})();
+</script>
+</body>
+</html>
